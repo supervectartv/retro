@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SUPERVECTAR PELIS Y SERIES RETRO</title>
+<style>
+:root{
+  --bg:#071025;
+  --card:#0b1220;
+  --muted:#9aa4b2;
+  --highlight:#ffeb3b;
+  --font-size:16px;
+}
+body{
+  font-family:Inter,system-ui;
+  background:linear-gradient(180deg,#041025 0%,var(--bg) 100%);
+  color:#eef2f7;
+  margin:0;
+  padding:16px;
+  font-size: var(--font-size);
+  overflow-x:hidden;
+}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;}
+h1{font-size:20px;margin:0;color:var(--highlight);font-weight:900;text-shadow:0 0 6px rgba(255,255,0,0.5);}
+input[type=search], select{padding:12px 16px;border-radius:10px;border:1px solid rgba(0,0,0,0.4);background:var(--highlight);color:#000;font-weight:bold;font-size:16px;}
+h2{margin-top:24px;color:#ffeb3b;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;}
+.card{cursor:pointer;border-radius:8px;overflow:hidden;outline:none;transition: transform 0.2s, box-shadow 0.2s;}
+.card:hover, .card:focus{transform: scale(1.05); box-shadow:0 8px 20px rgba(255,235,59,0.6);}
+.card .img{width:100%;height:220px;object-fit:cover;border-radius:8px;}
+.card .title{font-weight:700;font-size:14px;margin-top:4px;}
+.card .meta{color:var(--muted);font-size:12px;margin-top:2px;}
+.overlay{position: fixed;inset:0;display:none;align-items:center;justify-content:center;background: rgba(0,0,0,0.85);z-index:9998;padding:10px;}
+.overlay.show{display:flex;}
+.modal{width:100%;max-width:600px;background:#071028;border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.6);display:flex;flex-direction:column;gap:12px;}
+.modal-header{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.seasons{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;}
+.season-btn{flex:0 0 auto;padding:10px 14px;font-size:14px;border:none;border-radius:8px;cursor:pointer;background:#222;color:#fff;outline:none;transition: all 0.2s;}
+.season-btn.active{background:var(--highlight); box-shadow: 0 0 12px var(--highlight); transform: scale(1.1);}
+.episodes-grid{display:grid;grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));gap:8px;}
+.episode-card{background: var(--card);padding:8px;border-radius:8px;text-align:center;outline:none;transition: all 0.2s;}
+.episode-card.focused{box-shadow:0 0 12px var(--highlight); transform: scale(1.05);}
+.play-btn{margin-top:6px;padding:8px;border:0;border-radius:8px;background: var(--highlight);color:#000;cursor:pointer;width:100%;font-size:14px;transition: all 0.2s;}
+.play-btn:hover, .play-btn:focus{background:var(--highlight);color:#000;outline:none;}
+.pagination{display:flex;justify-content:center;gap:6px;margin-top:12px;}
+.pagination button{padding:10px 14px;border-radius:6px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer;font-size:14px;}
+.pagination button.active{background:var(--highlight);color:#000;}
+.pagination button:hover, .pagination button:focus{background:var(--highlight);color:#000;outline:none;}
+.seasons::-webkit-scrollbar{display: none;}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <img src="https://i.ibb.co/HpTQSGB3/cineseries.png" style="height:42px;width:42px;border-radius:50%;object-fit:cover;">
+    <div><h1>SUPERVECTAR PELIS Y SERIES RETRO</h1></div>
+  </div>
+  <div class="controls" style="display:flex;gap:8px;flex-wrap:wrap;">
+    <input id="search" type="search" placeholder="Buscar..." tabindex="0">
+    <select id="filter" tabindex="0">
+      <option value="all">Todos</option>
+      <option value="movie">Películas</option>
+      <option value="series">Series</option>
+    </select>
+    <select id="genre-filter" tabindex="0">
+      <option value="all">Género</option>
+      <option value="Cine Español">Cine Español</option>	  
+      <option value="Acción">Acción</option>
+      <option value="Comedia">Comedia</option>
+      <option value="Drama">Drama</option>
+      <option value="Sci-Fi">Sci-Fi</option>
+      <option value="Thriller">Thriller</option>	  
+      <option value="Terror">Terror</option>
+    </select>
+    <select id="filterYear" style="width:100px" tabindex="0"><option value="">Año</option></select>
+  </div>
+</header>
+
+<main>
+  <h2>Películas</h2>
+  <div id="movies-grid" class="grid"></div>
+  <div id="movies-pagination" class="pagination"></div>
+
+  <h2>Series</h2>
+  <div id="series-grid" class="grid"></div>
+  <div id="series-pagination" class="pagination"></div>
+</main>
+
+<div id="overlay" class="overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div id="modal-title" class="modal-title"></div>
+        <div id="modal-sub" style="color:var(--muted);font-size:13px;margin-top:4px"></div>
+      </div>
+      <div>
+        <button id="modal-close" class="close-btn" aria-label="Cerrar modal" tabindex="0">✕</button>
+      </div>
+    </div>
+    <div class="seasons" id="seasons"></div>
+    <div class="episodes-grid" id="episodes"></div>
+  </div>
+</div>
+
+<script>
+// ===== Datos =====
+const mediaData = [
+  { id:'makinavaja', type:'movie', title:'Makinavaja "El ultimo choriso', year:1992, genre:'Cine Español', poster:'https://i.postimg.cc/QN4z2yGJ/IMG-20241123-103144-610.jpg', link:'https://bysezoxexe.com/e/tm8a89v1cb5m/'},
+  { id:'semospeligrosos', type:'movie', title:'Semos peligrosos "Makinavaja 2"', year:1993, genre:'Cine Español', poster:'https://i.postimg.cc/Y0QB2Nwx/IMG-20241123-104214-440.jpg', link:'https://bysezoxexe.com/e/lzza394opopo/'},
+  { id:'taxi', type:'movie', title:'Taxi"', year:1996, genre:'Cine Español', poster:'https://pics.filmaffinity.com/taxi-808594527-large.jpg', link:'https://bysezoxexe.com/e/f4olgivukfie/'},
+  { id:'HellraiserLosquetraenelinfierno', type:'movie', title:'Hellraiser Los que traen el infierno', year:1987, genre:'Terror', poster:'https://es.web.img3.acsta.net/r_1920_1080/medias/nmedia/18/94/47/51/20331880.jpg', link:'https://bysezoxexe.com/e/dtqaltrytwux/'},
+  { id:'Hellraiser2', type:'movie', title:'Hellraiser 2', year:1988, genre:'Terror', poster:'https://es.web.img2.acsta.net/r_1920_1080/pictures/210/216/21021686_20130722172231225.jpg', link:'https://bysezoxexe.com/e/vc9z6fkzq6is/'},
+  { id:'Hellraiser3Infiernoenlatierra', type:'movie', title:'Hellraiser 3 Infierno en la tierra', year:1992, genre:'Terror', poster:'https://pics.filmaffinity.com/hellraiser_iii_hell_on_earth-382606420-large.jpg', link:'https://bysezoxexe.com/e/r84n69hihzwo/'},
+  { id:'Hellraiser4', type:'movie', title:'Hellraiser 4 El final de la dinastía sangrienta', year:1996, genre:'Terror', poster:'https://pics.filmaffinity.com/hellraiser_iv_bloodline-569300394-large.jpg', link:'https://bysezoxexe.com/e/pcues1d71a6k/'},
+  { id:'Hellraiser5', type:'movie', title:'Hellraiser 5 Inferno', year:2000, genre:'Terror', poster:'https://pics.filmaffinity.com/hellraiser_inferno_hellraiser_v_inferno-572899775-large.jpg', link:'https://bysezoxexe.com/e/yfk5vd49xczv/'},
+  { id:'Hellraiser6', type:'movie', title:'Hellraiser 6 Hellseeker', year:2002, genre:'Terror', poster:'https://pics.filmaffinity.com/hellraiser_hellseeker-279974461-large.jpg', link:'https://bysezoxexe.com/e/l0arl5ccw9k0/'},
+  { id:'Hellraiser7', type:'movie', title:'Hellraiser 7 Deader (subtitulada)', year:2005, genre:'Terror', poster:'https://pics.filmaffinity.com/hellraiser_deader-128728914-large.jpg', link:'https://bysezoxexe.com/e/gpch0a0q3z7s/'},
+  { id:'Hellraiser8', type:'movie', title:'Hellraiser 8 hellworld (subtitulada)', year:2005, genre:'Terror', poster:'https://pics.filmaffinity.com/hellraiser_hellworld-939808148-large.jpg', link:'https://bysezoxexe.com/e/b2yxyfs554q3/'},
+  { id:'Hellraiser', type:'movie', title:'Hellraiser', year:2022, genre:'Terror', poster:'https://pics.filmaffinity.com/hellraiser-255394413-large.jpg', link:'https://bysezoxexe.com/e/50jbibrq7hch/'},
+  { id:'Phantasm', type:'movie', title:'Phantasm', year:1979, genre:'Terror', poster:'https://pics.filmaffinity.com/phantasm-472535066-large.jpg', link:'https://bysezoxexe.com/e/xwv2efffgotd/'},
+  { id:'Phantasm2', type:'movie', title:'Phantasm 2 El regreso', year:1988, genre:'Terror', poster:'https://pics.filmaffinity.com/phantasm_ii-971678971-large.jpg', link:'https://bysezoxexe.com/e/omisbsltklyf/'},
+  { id:'Phantasm3', type:'movie', title:'Phantasm 3 El pasaje del terror', year:1994, genre:'Terror', poster:'https://pics.filmaffinity.com/phantasm_iii_lord_of_the_dead-468476402-large.jpg', link:'https://bysezoxexe.com/e/msrgboczxesj/'},
+  { id:'Phantasm4', type:'movie', title:'Phantasm 4 Oblivion', year:1998, genre:'Terror', poster:'https://pics.filmaffinity.com/phantasm_iv_oblivion-619550796-large.jpg', link:'https://bysezoxexe.com/e/ayza6tdvp7ku/'},
+  { id:'Warlockel brujo', type:'movie', title:'Warlock el brujo', year:1989, genre:'Terror', poster:'https://es.web.img3.acsta.net/r_1920_1080/medias/nmedia/18/95/65/39/20420779.jpg', link:'https://bysezoxexe.com/e/56fk1rnaydsr/'},
+  { id:'Warlock2Apocalipsisfinal', type:'movie', title:'Warlock 2 Apocalipsis final', year:1993, genre:'Terror', poster:'https://pics.filmaffinity.com/warlock_the_armageddon_aka_warlock_2-787520282-large.jpg', link:'https://bysezoxexe.com/e/zoi9iqix36n6/'},
+  { id:'Warlock3Elfinaldelainocencia', type:'movie', title:'Warlock 3 El final de la inocencia', year:1999, genre:'Terror', poster:'https://pics.filmaffinity.com/warlock_iii_the_end_of_innocence-366469684-large.jpg', link:'https://bysezoxexe.com/e/ket229nc013o/'},
+  { id:'braindead', type:'movie', title:'Tu madre se comio a mi perro (Braindead)', year:1992, genre:'Terror', poster:'https://pics.filmaffinity.com/braindead_dead_alive-229681366-large.jpg', link:'https://bysezoxexe.com/e/rgo9vn6j0fx2/'},
+  { id:'Vinierondedentrode..(Shivers)', type:'movie', title:'Vinieron de dentro de..(Shivers)', year:1975, genre:'Terror', poster:'https://pics.filmaffinity.com/shivers-524321230-large.jpg', link:'https://bysezoxexe.com/e/wmlar8ci4241/'},
+  { id:'VLosvisitantes', type:'series', title:'V Los visitantes', year:1983, genre:'Sci-Fi', poster:'https://pics.filmaffinity.com/v-975833245-large.jpg',
+    seasons:[
+      {season:1, episodes:[	   
+        {title:'T1 · Ep1', link:'https://bysezoxexe.com/e/ih9e02nswbsk/'},
+        {title:'T1 · Ep2', link:'https://bysezoxexe.com/e/4qng469hjq8l/'}
+      ]},
+      {season:2, episodes:[
+        {title:'T2 · Ep1', link:'https://bysezoxexe.com/e/deeedisz5mlq/'},
+        {title:'T2 · Ep2', link:'https://bysezoxexe.com/e/177rnkm4qpx4/'},
+        {title:'T2 · Ep3', link:'https://bysezoxexe.com/e/9aqkalbzuj1l/'}		
+      ]},
+      {season:3, episodes:[
+        {title:'T3 · Ep1', link:'https://bysezoxexe.com/e/dxw21pl5vpsf/'},
+        {title:'T3 · Ep2', link:'https://bysezoxexe.com/e/w9y2irioh4yg/'},
+        {title:'T3 · Ep3', link:'https://bysezoxexe.com/e/95npfhn2slen/'},
+        {title:'T3 · Ep4', link:'https://bysezoxexe.com/e/yelc0d1ib0fr/'},
+        {title:'T3 · Ep5', link:'https://bysezoxexe.com/e/25n2ahq6m32j/'},
+        {title:'T3 · Ep6', link:'https://bysezoxexe.com/e/2c9a147d920y/'},
+        {title:'T3 · Ep7', link:'https://bysezoxexe.com/e/09l84y2w8wgx/'},
+        {title:'T3 · Ep8', link:'https://bysezoxexe.com/e/amfp4b3t80jw/'},
+        {title:'T3 · Ep9', link:'https://bysezoxexe.com/e/fid7ww1w1cip/'},	
+        {title:'T3 · Ep10', link:'https://bysezoxexe.com/e/9y86o3rw48xk/'}
+      ]},
+      {season:3, episodes:[
+        {title:'T3 · Ep11', link:'https://bysezoxexe.com/e/xxx1hfrf2gql/'},
+        {title:'T3 · Ep12', link:'https://bysezoxexe.com/e/yxcrsmmok19e/'},
+        {title:'T3 · Ep13', link:'https://bysezoxexe.com/e/9e8tsc02rjir/'},
+        {title:'T3 · Ep14', link:'https://bysezoxexe.com/e/0z2gh09re8ew/'},
+        {title:'T3 · Ep15', link:'https://bysezoxexe.com/e/ikp0u62xwpxz/'},
+        {title:'T3 · Ep16', link:'https://bysezoxexe.com/e/rckm7fnb8llj/'},
+        {title:'T3 · Ep17', link:'https://bysezoxexe.com/e/p0xnuj5dtnhl/'},
+        {title:'T3 · Ep18', link:'https://bysezoxexe.com/e/2g4h8gh6qcr7/'},		
+        {title:'T3 · Ep19', link:'https://bysezoxexe.com/e/6vj2gn41bn9g/'}
+      ]}	  
+    ]
+  },
+  { id:'llenoporfavor', type:'series', title:'lleno por favor', year:1993, genre:'Comedia', poster:'https://pics.filmaffinity.com/lleno_por_favor-587787947-large.jpg',
+    seasons:[
+      {season:1, episodes:[
+        {title:'T1 · Ep1', link:'https://bysezoxexe.com/e/c5t34kuluk86/'},
+        {title:'T1 · Ep2', link:'https://bysezoxexe.com/e/v6qlbme4z1vt/'},       
+        {title:'T1 · Ep3', link:'https://bysezoxexe.com/e/zb1613hpepev/'}, 
+	    {title:'T1 · Ep4', link:'https://bysezoxexe.com/e/4519r1ut1g35/'},
+        {title:'T1 · Ep5', link:'https://bysezoxexe.com/e/aa8c7gkvxb90/'},
+        {title:'T1 · Ep6', link:'https://bysezoxexe.com/e/0gws6grg43ca/'},
+        {title:'T1 · Ep7', link:'https://bysezoxexe.com/e/whrgux71neoy/i'},       
+        {title:'T1 · Ep8', link:'https://bysezoxexe.com/e/0fyporu2ozrh/i'}, 
+	    {title:'T1 · Ep9', link:'https://bysezoxexe.com/e/ayzwrlik9m7g/i'},
+        {title:'T1 · Ep10', link:'https://bysezoxexe.com/e/ceurvbty86uv/'},		
+        {title:'T1 · Ep11', link:'https://bysezoxexe.com/e/3rxwyyihccrx/'},	   
+        {title:'T1 · Ep12', link:'https://bysezoxexe.com/e/cegxsyo3ucs2/'},
+        {title:'T1 · Ep13', link:'https://bysezoxexe.com/e/d50c0beuq4sy/'}
+      ]}
+    ]
+  },
+  { id:'ayseñorseñor', type:'series', title:'Ay, señor señor', year:1994, genre:'Comedia', poster:'https://images.justwatch.com/poster/15135339/s332/temporada-1.avif',
+    seasons:[
+      {season:1, episodes:[
+        {title:'T1 · Ep1', link:'https://bysezoxexe.com/e/6ratcseuw8n1/'},
+        {title:'T1 · Ep2', link:'https://bysezoxexe.com/e/sm3bi0qeigck/'},       
+        {title:'T1 · Ep3', link:'https://bysezoxexe.com/e/ckb259oibsg1/'}, 
+	    {title:'T1 · Ep4', link:'https://bysezoxexe.com/e/nnk2rweajtf2/'},
+        {title:'T1 · Ep5', link:'https://bysezoxexe.com/e/r61tb7gwa85a/'},
+        {title:'T1 · Ep6', link:'https://bysezoxexe.com/e/p3cwjkyzyg0n/'},
+        {title:'T1 · Ep7', link:'https://bysezoxexe.com/e/r9xl6udb7se2/'},       
+        {title:'T1 · Ep8', link:'https://bysezoxexe.com/e/sfsz1411fatf/'}, 
+	    {title:'T1 · Ep9', link:'https://bysezoxexe.com/e/sm6z4svphkno/'},
+        {title:'T1 · Ep10', link:'https://bysezoxexe.com/e/5x9081yuaz5q/'},		
+        {title:'T1 · Ep11', link:'https://bysezoxexe.com/e/o3v91st4t7ih/'},	   
+        {title:'T1 · Ep12', link:'https://bysezoxexe.com/e/q561zhkgfrei/'},
+        {title:'T1 · Ep13', link:'https://bysezoxexe.com/e/r41xw8wdgbmn/'},
+        {title:'T1 · Ep14', link:'https://bysezoxexe.com/e/7bso9k5tj31q/'}		
+      ]},
+      {season:1, episodes:[
+        {title:'T1 · Ep15', link:'https://bysezoxexe.com/e/9wtv7brxv3uz/'},
+        {title:'T1 · Ep16', link:'https://bysezoxexe.com/e/fqwvkr7bel4r/'},       
+        {title:'T1 · Ep17', link:'https://bysezoxexe.com/e/wly1b22qcdd9/'}, 
+	    {title:'T1 · Ep18', link:'https://bysezoxexe.com/e/cdj05w32opjn/'},
+        {title:'T1 · Ep19', link:'https://bysezoxexe.com/e/51jg6nsag7iv/'},
+        {title:'T1 · Ep20', link:'https://bysezoxexe.com/e/3yjiglt226s7/'},
+        {title:'T1 · Ep21', link:'https://bysezoxexe.com/e/zc2186mcn1cp/'},       
+        {title:'T1 · Ep22', link:'https://bysezoxexe.com/e/oq3uvikk4tbw/'}, 
+	    {title:'T1 · Ep23', link:'https://bysezoxexe.com/e/x6p7va9m2jnp/'},
+        {title:'T1 · Ep24', link:'https://bysezoxexe.com/e/48mhhvsvsudn/'},		
+        {title:'T1 · Ep25', link:'https://bysezoxexe.com/e/mlfym03766qn/'},	   
+        {title:'T1 · Ep26', link:'https://bysezoxexe.com/e/py89g64m88yp/'},
+        {title:'T1 · Ep27', link:'https://bysezoxexe.com/e/izg2le1k8xsx/'},
+        {title:'T1 · Ep28', link:'https://bysezoxexe.com/e/3gr7dtm2nwhp/'}		
+      ]},
+      {season:2, episodes:[
+        {title:'T2 · Ep1', link:'https://bysezoxexe.com/e/xhhepmnj9rx4/30_Monedas_2x1_EL_PUEBLO_FANTASMA.mp4'},
+        {title:'T2 · Ep2', link:'https://bysezoxexe.com/e/ofc8340q1jdd/30_Monedas_2x2_LAS_TIERRAS_DEL_SUE_O.mp4'},
+        {title:'T2 · Ep3', link:'https://bysezoxexe.com/e/skn48361xwoq/30_Monedas_2x3_CRIATURAS_INFERNALES.mp4'},
+        {title:'T2 · Ep4', link:'https://bysezoxexe.com/e/n23bfy4ainf7/30_Monedas_2x4_EL_LIBRO_NEGRO_DE_ARABE_LOCO.mp4'},
+        {title:'T2 · Ep5', link:'https://bysezoxexe.com/e/dovihz0fw49t/30_Monedas_2x5_EL_SIMBOLO_ARCANO.mp4'},
+        {title:'T2 · Ep6', link:'https://bysezoxexe.com/e/o2myrqqurgiq/30_Monedas_2x6_RESETEAR_EL_MUNDO.mp4'},
+        {title:'T2 · Ep7', link:'https://bysezoxexe.com/e/qvosbzuc05jk/30_Monedas_2x7_LOS_DOS_NUCLEOS.mp4'},
+        {title:'T2 · Ep8', link:'https://bysezoxexe.com/e/xhhepmnj9rx4/30_Monedas_2x1_EL_PUEBLO_FANTASMA.mp4'},
+        {title:'T2 · Ep9', link:'https://bysezoxexe.com/e/ofc8340q1jdd/30_Monedas_2x2_LAS_TIERRAS_DEL_SUE_O.mp4'},
+        {title:'T2 · Ep10', link:'https://bysezoxexe.com/e/skn48361xwoq/30_Monedas_2x3_CRIATURAS_INFERNALES.mp4'},
+        {title:'T2 · Ep11', link:'https://bysezoxexe.com/e/n23bfy4ainf7/30_Monedas_2x4_EL_LIBRO_NEGRO_DE_ARABE_LOCO.mp4'},
+        {title:'T2 · Ep12', link:'https://bysezoxexe.com/e/dovihz0fw49t/30_Monedas_2x5_EL_SIMBOLO_ARCANO.mp4'},
+        {title:'T2 · Ep13', link:'https://bysezoxexe.com/e/o2myrqqurgiq/30_Monedas_2x6_RESETEAR_EL_MUNDO.mp4'},
+        {title:'T2 · Ep14', link:'https://bysezoxexe.com/e/qvosbzuc05jk/30_Monedas_2x7_LOS_DOS_NUCLEOS.mp4'},		
+        {title:'T2 · Ep15', link:'https://bysezoxexe.com/e/xhzxlxxgl7qx/30_Monedas_2x8_EL_OJO_DE_DIOS.mp4'}
+      ]}	  
+    ]
+  },
+  { id:'ManoloyBenitoCorporeision', type:'series', title:'Manolo y Benito Corporeision', year:2006, genre:'Comedia', poster:'https://images.justwatch.com/poster/321366976/s166/manolo-y-benito-corporeision',
+    seasons:[
+      {season:1, episodes:[
+        {title:'T1 · Ep1', link:'https://bysezoxexe.com/e/9l74dl4dicr6/'},
+        {title:'T1 · Ep2', link:'https://bysezoxexe.com/e/u9ehusgv62l4/'},       
+        {title:'T1 · Ep3', link:'https://bysezoxexe.com/e/3vxmhgc37u44/'}, 
+	    {title:'T1 · Ep4', link:'https://bysezoxexe.com/e/q4hgvx9rwsh8/'},
+        {title:'T1 · Ep5', link:'https://bysezoxexe.com/e/rmjxndnu994h/'},
+        {title:'T1 · Ep6', link:'https://bysezoxexe.com/e/0e26mw66n7p6/'},
+        {title:'T1 · Ep7', link:'https://bysezoxexe.com/e/e33bttcg390g/'},       
+        {title:'T1 · Ep8', link:'https://bysezoxexe.com/e/hkif4hmynimt/'}, 
+	    {title:'T1 · Ep9', link:'https://bysezoxexe.com/e/tcjhwtt3gsqh/'},
+        {title:'T1 · Ep10', link:'https://bysezoxexe.com/e/1oa58cnchy6y/'},		
+        {title:'T1 · Ep11', link:'https://bysezoxexe.com/e/qtffkm0ml3ii/'},	   
+        {title:'T1 · Ep12', link:'https://bysezoxexe.com/e/e3qo71rqstkg/'}
+      ]}
+    ]
+  },
+   { id:'Manosalaobra', type:'series', title:'Manos a la obra', year:1997, genre:'PROXIMAMENTE', poster:'https://images.justwatch.com/poster/332270492/s718/manos-a-la-obra.jpg',
+    seasons:[
+      {season:1, episodes:[
+        {title:'T1 · Ep1', link:'https://bysezoxexe.com/e/u456o3co0nm0/Manos_a_la_obra_01_-__C_mo_est__el_patio!.mkv'},
+        {title:'T1 · Ep2', link:'https://bysezoxexe.com/e/tkrgnmutyvqv/Manos_a_la_obra_02_-_El_patio_se_mueve.mkv'},
+        {title:'T1 · Ep3', link:'https://bysezoxexe.com/e/0bkpali4r6bx/Manos_a_la_obra_03_-_No_trabajar_s_en_Domingo.mkv'},
+        {title:'T1 · Ep4', link:'https://bysezoxexe.com/e/8kf4v2k4ljy0/Manos_a_la_obra_04_-__Cumplea_os_feliz_.mkv'},
+        {title:'T1 · Ep5', link:'https://bysezoxexe.com/e/9bvf4wt0w3zn/Manos_a_la_obra_05_-_Residencial_Cal_.mkv'},
+        {title:'T1 · Ep6', link:'https://bysezoxexe.com/e/0rfvtbij0epq/Manos_a_la_obra_06_-_El_para_so.mkv'},
+        {title:'T1 · Ep7', link:'https://bysezoxexe.com/e/e71772736yd2/30_Monedas_-_1x07_La_caja_de_cristal.mp4'},
+        {title:'T1 · Ep8', link:'https://bysezoxexe.com/e/yzklwkcrw64w/30_Monedas_-_1x01_Telara_as.mp4'},
+        {title:'T1 · Ep9', link:'https://bysezoxexe.com/e/eul1dkf8numu/30_Monedas_-_1x02_Ouija.mp4'},
+        {title:'T1 · Ep10', link:'https://bysezoxexe.com/e/dif0ydiphi71/30_Monedas_-_1x03_El_espejo.mp4'},
+        {title:'T1 · Ep11', link:'https://bysezoxexe.com/e/tmubuhfy2po9/30_Monedas_-_1x04_Recuerdos.mp4'},
+        {title:'T1 · Ep12', link:'https://bysezoxexe.com/e/y3vomz482v6m/30_Monedas_-_1x05_El_doble.mp4'},
+        {title:'T1 · Ep13', link:'https://bysezoxexe.com/e/lra9rz0seekn/30_Monedas_-_1x06_Guerra_Santa.mp4'},
+        {title:'T1 · Ep14', link:'https://bysezoxexe.com/e/e71772736yd2/30_Monedas_-_1x07_La_caja_de_cristal.mp4'},
+        {title:'T1 · Ep15', link:'https://bysezoxexe.com/e/yzklwkcrw64w/30_Monedas_-_1x01_Telara_as.mp4'},
+        {title:'T1 · Ep16', link:'https://bysezoxexe.com/e/eul1dkf8numu/30_Monedas_-_1x02_Ouija.mp4'},
+        {title:'T1 · Ep17', link:'https://bysezoxexe.com/e/dif0ydiphi71/30_Monedas_-_1x03_El_espejo.mp4'},
+        {title:'T1 · Ep18', link:'https://bysezoxexe.com/e/tmubuhfy2po9/30_Monedas_-_1x04_Recuerdos.mp4'},
+        {title:'T1 · Ep19', link:'https://bysezoxexe.com/e/y3vomz482v6m/30_Monedas_-_1x05_El_doble.mp4'},
+        {title:'T1 · Ep20', link:'https://bysezoxexe.com/e/lra9rz0seekn/30_Monedas_-_1x06_Guerra_Santa.mp4'},
+        {title:'T1 · Ep21', link:'https://bysezoxexe.com/e/e71772736yd2/30_Monedas_-_1x07_La_caja_de_cristal.mp4'},		
+        {title:'T1 · Ep23', link:'https://bysezoxexe.com/e/e71772736yd2/30_Monedas_-_1x07_La_caja_de_cristal.mp4'},		
+        {title:'T1 · Ep23', link:'https://bysezoxexe.com/e/hg0eed2c2t7h/30_Monedas_-_1x08_Sacrificio.mp4'}
+      ]},
+      {season:2, episodes:[
+        {title:'T2 · Ep24', link:'https://bysezoxexe.com/e/yzklwkcrw64w/30_Monedas_-_1x01_Telara_as.mp4'},
+        {title:'T2 · Ep2', link:'https://bysezoxexe.com/e/eul1dkf8numu/30_Monedas_-_1x02_Ouija.mp4'},
+        {title:'T2 · Ep3', link:'https://bysezoxexe.com/e/dif0ydiphi71/30_Monedas_-_1x03_El_espejo.mp4'},
+        {title:'T2 · Ep4', link:'https://bysezoxexe.com/e/tmubuhfy2po9/30_Monedas_-_1x04_Recuerdos.mp4'},
+        {title:'T2 · Ep5', link:'https://bysezoxexe.com/e/y3vomz482v6m/30_Monedas_-_1x05_El_doble.mp4'},
+        {title:'T2 · Ep6', link:'https://bysezoxexe.com/e/lra9rz0seekn/30_Monedas_-_1x06_Guerra_Santa.mp4'},
+        {title:'T2 · Ep7', link:'https://bysezoxexe.com/e/e71772736yd2/30_Monedas_-_1x07_La_caja_de_cristal.mp4'},
+        {title:'T2 · Ep63', link:'https://bysezoxexe.com/e/hg0eed2c2t7h/30_Monedas_-_1x08_Sacrificio.mp4'}
+      ]},
+      {season:3, episodes:[
+        {title:'T3 · Ep64', link:'https://bysezoxexe.com/e/yzklwkcrw64w/30_Monedas_-_1x01_Telara_as.mp4'},
+        {title:'T3 · Ep2', link:'https://bysezoxexe.com/e/eul1dkf8numu/30_Monedas_-_1x02_Ouija.mp4'},
+        {title:'T3 · Ep3', link:'https://bysezoxexe.com/e/dif0ydiphi71/30_Monedas_-_1x03_El_espejo.mp4'},
+        {title:'T3 · Ep4', link:'https://bysezoxexe.com/e/tmubuhfy2po9/30_Monedas_-_1x04_Recuerdos.mp4'},
+        {title:'T3 · Ep5', link:'https://bysezoxexe.com/e/y3vomz482v6m/30_Monedas_-_1x05_El_doble.mp4'},
+        {title:'T3 · Ep6', link:'https://bysezoxexe.com/e/lra9rz0seekn/30_Monedas_-_1x06_Guerra_Santa.mp4'},
+        {title:'T3 · Ep7', link:'https://bysezoxexe.com/e/e71772736yd2/30_Monedas_-_1x07_La_caja_de_cristal.mp4'},
+        {title:'T3 · Ep93', link:'https://bysezoxexe.com/e/hg0eed2c2t7h/30_Monedas_-_1x08_Sacrificio.mp4'}
+      ]},
+      {season:4, episodes:[
+        {title:'T4 · Ep94', link:'https://bysezoxexe.com/e/yzklwkcrw64w/30_Monedas_-_1x01_Telara_as.mp4'},
+        {title:'T4 · Ep2', link:'https://bysezoxexe.com/e/eul1dkf8numu/30_Monedas_-_1x02_Ouija.mp4'},
+        {title:'T4 · Ep3', link:'https://bysezoxexe.com/e/dif0ydiphi71/30_Monedas_-_1x03_El_espejo.mp4'},
+        {title:'T4 · Ep4', link:'https://bysezoxexe.com/e/tmubuhfy2po9/30_Monedas_-_1x04_Recuerdos.mp4'},
+        {title:'T4 · Ep5', link:'https://bysezoxexe.com/e/y3vomz482v6m/30_Monedas_-_1x05_El_doble.mp4'},
+        {title:'T4 · Ep6', link:'https://bysezoxexe.com/e/lra9rz0seekn/30_Monedas_-_1x06_Guerra_Santa.mp4'},
+        {title:'T4 · Ep7', link:'https://bysezoxexe.com/e/e71772736yd2/30_Monedas_-_1x07_La_caja_de_cristal.mp4'},
+        {title:'T4 · Ep104', link:'https://bysezoxexe.com/e/hg0eed2c2t7h/30_Monedas_-_1x08_Sacrificio.mp4'}
+      ]},
+      {season:5, episodes:[
+        {title:'T5 · Ep105', link:'https://bysezoxexe.com/e/yzklwkcrw64w/30_Monedas_-_1x01_Telara_as.mp4'},
+        {title:'T5 · Ep2', link:'https://bysezoxexe.com/e/eul1dkf8numu/30_Monedas_-_1x02_Ouija.mp4'},
+        {title:'T5 · Ep3', link:'https://bysezoxexe.com/e/dif0ydiphi71/30_Monedas_-_1x03_El_espejo.mp4'},
+        {title:'T5 · Ep4', link:'https://bysezoxexe.com/e/tmubuhfy2po9/30_Monedas_-_1x04_Recuerdos.mp4'},
+        {title:'T5 · Ep5', link:'https://bysezoxexe.com/e/y3vomz482v6m/30_Monedas_-_1x05_El_doble.mp4'},
+        {title:'T5 · Ep6', link:'https://bysezoxexe.com/e/lra9rz0seekn/30_Monedas_-_1x06_Guerra_Santa.mp4'},
+        {title:'T5 · Ep7', link:'https://bysezoxexe.com/e/e71772736yd2/30_Monedas_-_1x07_La_caja_de_cristal.mp4'},
+        {title:'T5 · Ep117', link:'https://bysezoxexe.com/e/hg0eed2c2t7h/30_Monedas_-_1x08_Sacrificio.mp4'}
+      ]},	  
+      {season:6, episodes:[
+        {title:'T6 · Ep118', link:'https://bysezoxexe.com/e/xhhepmnj9rx4/30_Monedas_2x1_EL_PUEBLO_FANTASMA.mp4'},
+        {title:'T6 · Ep2', link:'https://bysezoxexe.com/e/ofc8340q1jdd/30_Monedas_2x2_LAS_TIERRAS_DEL_SUE_O.mp4'},
+        {title:'T6 · Ep3', link:'https://bysezoxexe.com/e/skn48361xwoq/30_Monedas_2x3_CRIATURAS_INFERNALES.mp4'},
+        {title:'T6 · Ep4', link:'https://bysezoxexe.com/e/n23bfy4ainf7/30_Monedas_2x4_EL_LIBRO_NEGRO_DE_ARABE_LOCO.mp4'},
+        {title:'T6 · Ep5', link:'https://bysezoxexe.com/e/dovihz0fw49t/30_Monedas_2x5_EL_SIMBOLO_ARCANO.mp4'},
+        {title:'T6 · Ep6', link:'https://bysezoxexe.com/e/o2myrqqurgiq/30_Monedas_2x6_RESETEAR_EL_MUNDO.mp4'},
+        {title:'T6 · Ep7', link:'https://bysezoxexe.com/e/qvosbzuc05jk/30_Monedas_2x7_LOS_DOS_NUCLEOS.mp4'},
+        {title:'T6 · Ep130', link:'https://bysezoxexe.com/e/xhzxlxxgl7qx/30_Monedas_2x8_EL_OJO_DE_DIOS.mp4'}
+      ]}
+    ]
+  } 
+];
+
+// ===== Variables =====
+let itemsPerPage = 30; 
+let moviePage = 1, seriesPage = 1;
+let filteredData = mediaData;
+let inModal = false, modalFocusedSeason = 0, modalFocusedEpisode = 0;
+let currentSeries = null, activeSeasonIndex = 0;
+let movieFocus = 0, seriesFocus = 0, sectionFocus = 'movies';
+
+// ===== Elementos =====
+const searchEl = document.getElementById('search');
+const filterEl = document.getElementById('filter');
+const genreEl = document.getElementById('genre-filter');
+const yearEl = document.getElementById('filterYear');
+const overlay = document.getElementById('overlay');
+const modalTitle = document.getElementById('modal-title');
+const modalSub = document.getElementById('modal-sub');
+const seasonsEl = document.getElementById('seasons');
+const episodesEl = document.getElementById('episodes');
+document.getElementById('modal-close').onclick = ()=>{ overlay.classList.remove('show'); inModal=false; setFocus(sectionFocus, sectionFocus==='movies'?movieFocus:seriesFocus); };
+
+// ===== Filtros =====
+[...new Set(mediaData.map(i=>i.year))].sort((a,b)=>b-a).forEach(y=>{
+  const o=document.createElement('option'); o.value=y; o.textContent=y; yearEl.appendChild(o);
+});
+
+// ===== Render =====
+function renderByType(data){
+  const moviesEl = document.getElementById('movies-grid');
+  const seriesEl = document.getElementById('series-grid');
+  const moviesPagEl = document.getElementById('movies-pagination');
+  const seriesPagEl = document.getElementById('series-pagination');
+
+  const movies = data.filter(i=>i.type==='movie');
+  const series = data.filter(i=>i.type==='series');
+
+  const movieTotalPages = Math.ceil(movies.length/itemsPerPage) || 1;
+  const seriesTotalPages = Math.ceil(series.length/itemsPerPage) || 1;
+  if(moviePage>movieTotalPages) moviePage=movieTotalPages;
+  if(seriesPage>seriesTotalPages) seriesPage=seriesTotalPages;
+
+  // Películas
+  const movieStart = (moviePage-1)*itemsPerPage;
+  const movieEnd = movieStart + itemsPerPage;
+  moviesEl.innerHTML='';
+  movies.slice(movieStart,movieEnd).forEach(item=>{
+    const div=document.createElement('div');
+    div.className='card'; div.tabIndex=0;
+    div.innerHTML=`<img class="img" src="${item.poster}"><div class="info"><div class="title">${item.title}</div><div class="meta">${item.year} • ${item.genre}</div></div>`;
+    div.onclick=()=>window.open(item.link,'_blank');
+    moviesEl.appendChild(div);
+  });
+  moviesPagEl.innerHTML='';
+  for(let i=1;i<=movieTotalPages;i++){
+    const btn=document.createElement('button'); btn.textContent=i;
+    if(i===moviePage) btn.classList.add('active');
+    btn.onclick=()=>{ moviePage=i; renderByType(filteredData); };
+    moviesPagEl.appendChild(btn);
+  }
+
+  // Series
+  const seriesStart = (seriesPage-1)*itemsPerPage;
+  const seriesEnd = seriesStart + itemsPerPage;
+  seriesEl.innerHTML='';
+  series.slice(seriesStart,seriesEnd).forEach(item=>{
+    const div=document.createElement('div');
+    div.className='card'; div.tabIndex=0;
+    div.innerHTML=`<img class="img" src="${item.poster}"><div class="info"><div class="title">${item.title}</div><div class="meta">${item.year} • ${item.genre}</div></div>`;
+    div.onclick=()=>openSeriesModal(item);
+    seriesEl.appendChild(div);
+  });
+  seriesPagEl.innerHTML='';
+  for(let i=1;i<=seriesTotalPages;i++){
+    const btn=document.createElement('button'); btn.textContent=i;
+    if(i===seriesPage) btn.classList.add('active');
+    btn.onclick=()=>{ seriesPage=i; renderByType(filteredData); };
+    seriesPagEl.appendChild(btn);
+  }
+}
+
+// ===== Modal =====
+function openSeriesModal(series){
+  currentSeries = series;
+  modalTitle.textContent = series.title;
+  modalSub.textContent = 'Selecciona temporada y episodio';
+  seasonsEl.innerHTML=''; episodesEl.innerHTML='';
+  series.seasons.forEach((s,i)=>{
+    const b=document.createElement('button'); b.className='season-btn'+(i===0?' active':''); b.tabIndex=0; b.textContent='T'+s.season;
+    b.onclick=()=> setModalSeason(i);
+    seasonsEl.appendChild(b);
+  });
+  setModalSeason(0);
+  overlay.classList.add('show'); inModal=true;
+}
+function setModalSeason(seasonIdx){
+  activeSeasonIndex=seasonIdx;
+  modalFocusedSeason=seasonIdx; modalFocusedEpisode=0;
+  document.querySelectorAll('.season-btn').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.season-btn')[seasonIdx].classList.add('active');
+  renderEpisodes();
+}
+function renderEpisodes(){
+  episodesEl.innerHTML='';
+  currentSeries.seasons[activeSeasonIndex].episodes.forEach((ep,i)=>{
+    const div=document.createElement('div'); div.className='episode-card'; div.tabIndex=0;
+    div.innerHTML=`<div style="color:#fff;font-size:14px;font-weight:bold">${ep.title}</div><button class="play-btn">Ver episodio</button>`;
+    div.querySelector('button').onclick=()=>window.open(ep.link,'_blank');
+    episodesEl.appendChild(div);
+  });
+}
+function setModalFocus(){
+  const eps = episodesEl.querySelectorAll('.episode-card');
+  eps.forEach(e=>e.classList.remove('focused'));
+  if(eps[modalFocusedEpisode]) eps[modalFocusedEpisode].classList.add('focused');
+}
+
+// ===== Filtros =====
+function applyFilters(){
+  const q = searchEl.value.toLowerCase();
+  const type = filterEl.value;
+  const genre = genreEl.value;
+  const year = yearEl.value;
+
+  filteredData = mediaData.filter(m=>
+    (type==='all'||m.type===type) &&
+    (genre==='all'||m.genre===genre) &&
+    (!year||String(m.year)===year) &&
+    m.title.toLowerCase().includes(q)
+  );
+  moviePage=1; seriesPage=1;
+  renderByType(filteredData);
+}
+searchEl.oninput=filterEl.onchange=genreEl.onchange=yearEl.onchange=applyFilters;
+
+// ===== Foco teclado =====
+function setFocus(section, idx){
+  let cards = section==='movies'?document.querySelectorAll('#movies-grid .card'):document.querySelectorAll('#series-grid .card');
+  if(cards[idx]) cards[idx].focus();
+}
+
+document.addEventListener('keydown', e=>{
+  if(inModal){
+    const eps = episodesEl.querySelectorAll('.episode-card');
+    if(e.key==='ArrowRight'){ modalFocusedEpisode=(modalFocusedEpisode+1)%eps.length; setModalFocus(); e.preventDefault(); }
+    if(e.key==='ArrowLeft'){ modalFocusedEpisode=(modalFocusedEpisode-1+eps.length)%eps.length; setModalFocus(); e.preventDefault(); }
+    if(e.key==='ArrowUp'){ modalFocusedSeason=(modalFocusedSeason-1+currentSeries.seasons.length)%currentSeries.seasons.length; setModalSeason(modalFocusedSeason); e.preventDefault(); }
+    if(e.key==='ArrowDown'){ modalFocusedSeason=(modalFocusedSeason+1)%currentSeries.seasons.length; setModalSeason(modalFocusedSeason); e.preventDefault(); }
+    if(e.key==='Enter'){ window.open(currentSeries.seasons[activeSeasonIndex].episodes[modalFocusedEpisode].link,'_blank'); e.preventDefault(); }
+    if(e.key==='Escape'){ overlay.classList.remove('show'); inModal=false; setFocus(sectionFocus, sectionFocus==='movies'?movieFocus:seriesFocus);}
+  } else {
+    let cards = sectionFocus==='movies'?document.querySelectorAll('#movies-grid .card'):document.querySelectorAll('#series-grid .card');
+    let focusIdx = sectionFocus==='movies'?movieFocus:seriesFocus;
+
+    if(e.key==='ArrowRight'){ focusIdx=(focusIdx+1)%cards.length; cards[focusIdx].focus(); e.preventDefault();}
+    if(e.key==='ArrowLeft'){ focusIdx=(focusIdx-1+cards.length)%cards.length; cards[focusIdx].focus(); e.preventDefault();}
+    if(e.key==='ArrowDown'){ sectionFocus=sectionFocus==='movies'?'series':'movies'; focusIdx=sectionFocus==='movies'?movieFocus:seriesFocus; setFocus(sectionFocus, focusIdx); e.preventDefault();}
+    if(e.key==='ArrowUp'){ sectionFocus=sectionFocus==='series'?'movies':'series'; focusIdx=sectionFocus==='movies'?movieFocus:seriesFocus; setFocus(sectionFocus, focusIdx); e.preventDefault();}
+    if(e.key==='Enter'){ cards[focusIdx].click(); e.preventDefault(); }
+
+    if(sectionFocus==='movies') movieFocus = focusIdx;
+    else seriesFocus = focusIdx;
+  }
+});
+
+// ===== Inicializar =====
+renderByType(mediaData);
+</script>
+
+</body>
+</html>
